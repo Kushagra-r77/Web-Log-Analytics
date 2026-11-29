@@ -1,0 +1,41 @@
+Reading logs from /mnt/c/Users/kusha/Desktop/WebLogAnalytics/data/raw/extracted ...
+Done in 103s: 3,461,613 lines, 3,461,580 valid, 33 malformed
+
+Python reference results written to /mnt/c/Users/kusha/Desktop/WebLogAnalytics/results/python_reference
+
+Internal consistency
+  [PASS] valid + malformed = input lines
+  [PASS] status counts sum to valid records
+  [PASS] method counts sum to valid records
+  [PASS] hourly counts sum to valid records
+  [PASS] bandwidth request counts sum to valid records
+  [PASS] 404 per-path counts do not exceed 404 records
+
+Python vs numbers printed by the Hadoop jobs (reference/expected_hadoop_summary.json)
+  [PASS] input records
+  [PASS] valid records
+  [PASS] malformed records
+  [PASS] status-code counts (all codes)
+  [PASS] HTTP method counts
+  [PASS] total 404 records
+  [PASS] unique 404 paths
+  [PASS] top-20 missing resources (path + count)
+  [PASS] unique hourly buckets
+  [PASS] top-20 busiest hours (hour + count)
+  [PASS] busiest-hours ranking set matches
+
+Python vs real Hadoop output files in results/hdfs_output
+  [PASS] status-codes (8 Hadoop keys vs 8 Python keys): identical
+  [PASS] http-methods (4 Hadoop keys vs 4 Python keys): identical
+  [PASS] not-found-resources (3,296 Hadoop keys vs 3,296 Python keys): identical
+  [PASS] hourly-traffic (1,369 Hadoop keys vs 1,369 Python keys): identical
+  [PASS] bandwidth-by-resource (8,971 Hadoop keys vs 8,971 Python keys): identical
+
+Result: 22 passed, 0 failed
+
+Examples of lines both implementations reject (host hidden):
+    [HOST] - - [03/Aug/1995:11:29:02 -0400] "GET /shuttle/missions/sts-34/mission-sts-34.html"><IMG images/ssbuv1.gif SRC="images/small34p.gif/ HTTP/1.0" 404 -
+    [HOST] - - [05/Aug/1995:14:57:06 -0400] "GET / " HTTP/1.0" 200 7034
+    [HOST] - - [08/Aug/1995:11:24:31 -0400] "GET /ksc.html" HTTP/1.0" 404 -
+    [HOST] - - [10/Aug/1995:18:45:48 -0400] "GET /shuttle/missions/sts-70/images/ksc-95ec-o667.gif" HTTP/1.0" 404 -
+    [HOST] - - [10/Aug/1995:18:45:49 -0400] "GET /shuttle/missions/sts-70/images/ksc-95ec-o667.gif" HTTP/1.0" 404 -

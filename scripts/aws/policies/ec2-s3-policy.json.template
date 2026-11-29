@@ -1,0 +1,26 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ListTheTwoProjectBuckets",
+      "Effect": "Allow",
+      "Action": ["s3:ListBucket", "s3:GetBucketLocation"],
+      "Resource": [
+        "arn:aws:s3:::__RAW_BUCKET__",
+        "arn:aws:s3:::__PROCESSED_BUCKET__"
+      ]
+    },
+    {
+      "Sid": "ReadRawLogs",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject"],
+      "Resource": "arn:aws:s3:::__RAW_BUCKET__/*"
+    },
+    {
+      "Sid": "WriteResults",
+      "Effect": "Allow",
+      "Action": ["s3:PutObject", "s3:GetObject"],
+      "Resource": "arn:aws:s3:::__PROCESSED_BUCKET__/*"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+hadoop makes big data processing possible
+hadoop uses distributed storage
+mapreduce processes big data
+hadoop uses mapreduce
+distributed processing makes analytics scalable

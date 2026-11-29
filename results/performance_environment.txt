@@ -1,0 +1,11 @@
+date:            2026-11-29T11:19:37+00:00
+host:            KUSHAGRA
+cpu cores:       16
+memory (MB):     7789
+java:            openjdk version "17.0.21.1" 2026-11-17
+hadoop:          Hadoop 3.5.0
+scales:          1 2 4
+jobs:            StatusCodeAnalytics BandwidthAnalytics
+repeats:         1
+hdfs replication: 1
+hdfs block size:  134217728

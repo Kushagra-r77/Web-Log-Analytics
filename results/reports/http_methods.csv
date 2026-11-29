@@ -1,0 +1,5 @@
+method,requests,percent
+GET,3453426,99.764
+HEAD,7917,0.229
+POST,222,0.006
+UNKNOWN,15,0.000

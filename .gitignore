@@ -1,0 +1,26 @@
+# build output
+target/
+*.class
+
+# editors / OS
+.idea/
+.vscode/
+.DS_Store
+
+# big data - download with data/README.md, never commit
+data/raw/
+*.gz
+*.log
+
+# AWS: settings, state and keys must NEVER be committed
+scripts/aws/aws.env
+scripts/aws/.state
+scripts/aws/.policy.json
+*.pem
+*.key
+.env
+
+# generated result files that are large or re-creatable
+results/hdfs_output/
+results/logs/
+results/python_reference/

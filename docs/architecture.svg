@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 640" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#37474f"/>
+    </marker>
+  </defs>
+  <rect width="1100" height="640" fill="#ffffff"/>
+  <text x="550" y="34" text-anchor="middle" font-size="22" font-weight="bold" fill="#1b2a41">Distributed Web Log Analytics Engine - AWS + Hadoop MapReduce</text>
+  <text x="550" y="56" text-anchor="middle" font-size="13" fill="#546e7a">Single-node (pseudo-distributed) Hadoop 3.5.0 on EC2 - NASA HTTP logs, July + August 1995 (3.46 million requests)</text>
+
+  <!-- 1 NASA -->
+  <rect x="30" y="120" width="150" height="90" rx="10" fill="#eceff1" stroke="#607d8b" stroke-width="2"/>
+  <text x="105" y="150" text-anchor="middle" font-size="15" font-weight="bold" fill="#263238">NASA HTTP logs</text>
+  <text x="105" y="170" text-anchor="middle" font-size="12" fill="#37474f">Internet Traffic Archive</text>
+  <text x="105" y="188" text-anchor="middle" font-size="12" fill="#37474f">2 files, 373 MB</text>
+
+  <!-- 2 S3 raw -->
+  <rect x="225" y="120" width="150" height="90" rx="10" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/>
+  <text x="300" y="150" text-anchor="middle" font-size="15" font-weight="bold" fill="#1b5e20">Amazon S3</text>
+  <text x="300" y="170" text-anchor="middle" font-size="13" fill="#1b5e20">raw bucket</text>
+  <text x="300" y="188" text-anchor="middle" font-size="12" fill="#33691e">private, encrypted</text>
+
+  <!-- 3 EC2 -->
+  <rect x="420" y="86" width="450" height="360" rx="14" fill="#fff8e1" stroke="#ef6c00" stroke-width="2.5"/>
+  <text x="645" y="112" text-anchor="middle" font-size="16" font-weight="bold" fill="#e65100">Amazon EC2 - Ubuntu 24.04</text>
+  <text x="645" y="130" text-anchor="middle" font-size="12" fill="#bf360c">Java 17, Hadoop 3.5.0 (HDFS + YARN + MapReduce), AWS CLI</text>
+
+  <rect x="445" y="150" width="190" height="64" rx="8" fill="#ffffff" stroke="#bf8f00" stroke-width="1.5"/>
+  <text x="540" y="176" text-anchor="middle" font-size="13" font-weight="bold" fill="#3e2723">1. Local staging</text>
+  <text x="540" y="195" text-anchor="middle" font-size="12" fill="#5d4037">aws s3 sync + gunzip</text>
+
+  <rect x="665" y="150" width="180" height="64" rx="8" fill="#ffffff" stroke="#bf8f00" stroke-width="1.5"/>
+  <text x="755" y="172" text-anchor="middle" font-size="13" font-weight="bold" fill="#3e2723">2. HDFS</text>
+  <text x="755" y="190" text-anchor="middle" font-size="12" fill="#5d4037">NameNode (metadata)</text>
+  <text x="755" y="206" text-anchor="middle" font-size="12" fill="#5d4037">DataNode (128 MB blocks)</text>
+
+  <rect x="445" y="240" width="400" height="180" rx="10" fill="#ffffff" stroke="#bf8f00" stroke-width="1.5"/>
+  <text x="645" y="262" text-anchor="middle" font-size="13" font-weight="bold" fill="#3e2723">3. MapReduce on YARN - five Java jobs</text>
+  <rect x="460" y="278" width="110" height="64" rx="8" fill="#e3f2fd" stroke="#1565c0" stroke-width="1.5"/>
+  <text x="515" y="302" text-anchor="middle" font-size="13" font-weight="bold" fill="#0d47a1">Mapper</text>
+  <text x="515" y="320" text-anchor="middle" font-size="11" fill="#1565c0">parse line,</text>
+  <text x="515" y="334" text-anchor="middle" font-size="11" fill="#1565c0">emit (key, value)</text>
+  <rect x="590" y="278" width="110" height="64" rx="8" fill="#ede7f6" stroke="#5e35b1" stroke-width="1.5"/>
+  <text x="645" y="302" text-anchor="middle" font-size="13" font-weight="bold" fill="#311b92">Combiner +</text>
+  <text x="645" y="320" text-anchor="middle" font-size="12" font-weight="bold" fill="#311b92">Shuffle / Sort</text>
+  <text x="645" y="334" text-anchor="middle" font-size="11" fill="#5e35b1">group by key</text>
+  <rect x="720" y="278" width="110" height="64" rx="8" fill="#e3f2fd" stroke="#1565c0" stroke-width="1.5"/>
+  <text x="775" y="302" text-anchor="middle" font-size="13" font-weight="bold" fill="#0d47a1">Reducer</text>
+  <text x="775" y="320" text-anchor="middle" font-size="11" fill="#1565c0">sum counts and</text>
+  <text x="775" y="334" text-anchor="middle" font-size="11" fill="#1565c0">bytes per key</text>
+  <text x="645" y="366" text-anchor="middle" font-size="11" fill="#5d4037">status codes | hourly traffic | 404 paths | HTTP methods | bandwidth per URL</text>
+  <text x="645" y="386" text-anchor="middle" font-size="11" fill="#5d4037">malformed lines are counted with Hadoop counters, never silently dropped</text>
+  <text x="645" y="406" text-anchor="middle" font-size="11" fill="#5d4037">no visitor IP or host is ever read into the output</text>
+  <line x1="570" y1="310" x2="588" y2="310" stroke="#37474f" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="700" y1="310" x2="718" y2="310" stroke="#37474f" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="635" y1="182" x2="663" y2="182" stroke="#37474f" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 755 214 L 755 227 L 515 227 L 515 276" fill="none" stroke="#37474f" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- 4 S3 processed -->
+  <rect x="915" y="120" width="150" height="90" rx="10" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/>
+  <text x="990" y="150" text-anchor="middle" font-size="15" font-weight="bold" fill="#1b5e20">Amazon S3</text>
+  <text x="990" y="170" text-anchor="middle" font-size="13" fill="#1b5e20">processed bucket</text>
+  <text x="990" y="188" text-anchor="middle" font-size="12" fill="#33691e">private, encrypted</text>
+
+  <!-- 5 Reports -->
+  <rect x="915" y="250" width="150" height="110" rx="10" fill="#fce4ec" stroke="#ad1457" stroke-width="2"/>
+  <text x="990" y="278" text-anchor="middle" font-size="15" font-weight="bold" fill="#880e4f">Reports</text>
+  <text x="990" y="298" text-anchor="middle" font-size="12" fill="#ad1457">CSV tables</text>
+  <text x="990" y="316" text-anchor="middle" font-size="12" fill="#ad1457">summary.md</text>
+  <text x="990" y="334" text-anchor="middle" font-size="12" fill="#ad1457">performance chart</text>
+  <text x="990" y="352" text-anchor="middle" font-size="12" fill="#ad1457">verification report</text>
+
+  <!-- arrows main flow -->
+  <line x1="180" y1="165" x2="223" y2="165" stroke="#37474f" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <line x1="375" y1="165" x2="418" y2="165" stroke="#37474f" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <line x1="870" y1="165" x2="913" y2="165" stroke="#37474f" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <line x1="990" y1="210" x2="990" y2="248" stroke="#37474f" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <text x="200" y="152" text-anchor="middle" font-size="11" fill="#546e7a">upload</text>
+  <text x="397" y="152" text-anchor="middle" font-size="11" fill="#546e7a">pull</text>
+  <text x="892" y="152" text-anchor="middle" font-size="11" fill="#546e7a">upload</text>
+
+  <!-- support boxes -->
+  <rect x="30" y="480" width="240" height="120" rx="10" fill="#f3e5f5" stroke="#6a1b9a" stroke-width="2"/>
+  <text x="150" y="508" text-anchor="middle" font-size="14" font-weight="bold" fill="#4a148c">IAM role (no access keys)</text>
+  <text x="150" y="530" text-anchor="middle" font-size="12" fill="#6a1b9a">attached to the EC2 instance</text>
+  <text x="150" y="548" text-anchor="middle" font-size="12" fill="#6a1b9a">read raw bucket only</text>
+  <text x="150" y="566" text-anchor="middle" font-size="12" fill="#6a1b9a">write processed bucket only</text>
+  <text x="150" y="584" text-anchor="middle" font-size="12" fill="#6a1b9a">no other AWS permissions</text>
+
+  <rect x="310" y="480" width="240" height="120" rx="10" fill="#e0f2f1" stroke="#00695c" stroke-width="2"/>
+  <text x="430" y="508" text-anchor="middle" font-size="14" font-weight="bold" fill="#004d40">Security group</text>
+  <text x="430" y="530" text-anchor="middle" font-size="12" fill="#00695c">inbound: SSH (22) from my IP only</text>
+  <text x="430" y="548" text-anchor="middle" font-size="12" fill="#00695c">Hadoop web UIs reached via</text>
+  <text x="430" y="566" text-anchor="middle" font-size="12" fill="#00695c">SSH tunnel, never public</text>
+  <text x="430" y="584" text-anchor="middle" font-size="12" fill="#00695c">IMDSv2 required</text>
+
+  <rect x="590" y="480" width="240" height="120" rx="10" fill="#e8eaf6" stroke="#283593" stroke-width="2"/>
+  <text x="710" y="508" text-anchor="middle" font-size="14" font-weight="bold" fill="#1a237e">GitHub repository</text>
+  <text x="710" y="530" text-anchor="middle" font-size="12" fill="#283593">Java source, unit tests, scripts,</text>
+  <text x="710" y="548" text-anchor="middle" font-size="12" fill="#283593">documentation. git clone on EC2.</text>
+  <text x="710" y="566" text-anchor="middle" font-size="12" fill="#283593">No data, no keys, no passwords.</text>
+
+  <rect x="870" y="480" width="200" height="120" rx="10" fill="#fff3e0" stroke="#e65100" stroke-width="2"/>
+  <text x="970" y="508" text-anchor="middle" font-size="14" font-weight="bold" fill="#bf360c">Same code runs locally</text>
+  <text x="970" y="530" text-anchor="middle" font-size="12" fill="#e65100">Windows 11 + WSL2 Ubuntu</text>
+  <text x="970" y="548" text-anchor="middle" font-size="12" fill="#e65100">identical jobs and results</text>
+  <text x="970" y="566" text-anchor="middle" font-size="12" fill="#e65100">verified by an independent</text>
+  <text x="970" y="584" text-anchor="middle" font-size="12" fill="#e65100">Python calculation</text>
+
+  <path d="M 150 480 L 150 466 L 520 466 L 520 448" fill="none" stroke="#6a1b9a" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+  <path d="M 430 480 L 430 448" fill="none" stroke="#00695c" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+  <path d="M 710 480 L 710 448" fill="none" stroke="#283593" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+</svg>

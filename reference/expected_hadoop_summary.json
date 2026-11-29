@@ -1,0 +1,73 @@
+{
+  "_comment": "Values printed by the Hadoop jobs on the local pseudo-distributed cluster (Hadoop 3.5.0, WSL2) on 2026-11-24, input: full NASA Jul95 + Aug95 logs. Used by scripts/verify_with_python.py as the baseline.",
+  "input_records": 3461613,
+  "valid_records": 3461580,
+  "malformed_records": 33,
+  "status_codes": {
+    "200": 3100521,
+    "302": 73070,
+    "304": 266773,
+    "400": 15,
+    "403": 224,
+    "404": 20871,
+    "500": 65,
+    "501": 41
+  },
+  "http_methods": {
+    "GET": 3453426,
+    "HEAD": 7917,
+    "POST": 222,
+    "UNKNOWN": 15
+  },
+  "not_found": {
+    "total_404_records": 20871,
+    "unique_paths": 3296,
+    "top": {
+      "/pub/winvn/readme.txt": 2004,
+      "/pub/winvn/release.txt": 1732,
+      "/shuttle/missions/STS-69/mission-STS-69.html": 683,
+      "/shuttle/missions/sts-68/ksc-upclose.gif": 428,
+      "/history/apollo/a-001/a-001-patch-small.gif": 384,
+      "/history/apollo/sa-1/sa-1-patch-small.gif": 383,
+      "/://spacelink.msfc.nasa.gov": 381,
+      "/images/crawlerway-logo.gif": 374,
+      "/elv/DELTA/uncons.htm": 372,
+      "/history/apollo/pad-abort-test-1/pad-abort-test-1-patch-small.gif": 359,
+      "/images/nasa-logo.gif": 319,
+      "/shuttle/resources/orbiters/atlantis.gif": 314,
+      "/history/apollo/apollo-13.html": 304,
+      "/shuttle/resources/orbiters/discovery.gif": 263,
+      "/shuttle/missions/sts-71/images/KSC-95EC-0916.txt": 190,
+      "/shuttle/resources/orbiters/challenger.gif": 170,
+      "/shuttle/missions/technology/sts-newsref/stsref-toc.html": 158,
+      "/history/apollo/images/little-joe.jpg": 150,
+      "/images/lf-logo.gif": 143,
+      "/history/apollo/publications/sp-350/sp-350.txt~": 140
+    }
+  },
+  "hourly": {
+    "unique_hour_buckets": 1369,
+    "top": {
+      "1995-07-13T09:00-04:00": 14926,
+      "1995-07-13T08:00-04:00": 11567,
+      "1995-07-13T10:00-04:00": 10214,
+      "1995-07-13T11:00-04:00": 9748,
+      "1995-07-13T12:00-04:00": 8533,
+      "1995-07-05T14:00-04:00": 8034,
+      "1995-07-13T14:00-04:00": 7478,
+      "1995-07-13T13:00-04:00": 7327,
+      "1995-07-13T15:00-04:00": 7298,
+      "1995-07-05T16:00-04:00": 7211,
+      "1995-07-13T16:00-04:00": 7150,
+      "1995-07-06T15:00-04:00": 7061,
+      "1995-07-06T13:00-04:00": 6926,
+      "1995-07-06T14:00-04:00": 6924,
+      "1995-07-07T12:00-04:00": 6784,
+      "1995-07-05T15:00-04:00": 6757,
+      "1995-07-06T16:00-04:00": 6678,
+      "1995-07-07T11:00-04:00": 6535,
+      "1995-07-12T13:00-04:00": 6455,
+      "1995-07-17T14:00-04:00": 6424
+    }
+  }
+}

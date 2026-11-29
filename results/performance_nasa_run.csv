@@ -1,0 +1,6 @@
+job,wall_seconds,map_tasks,reduce_tasks,input_records,input_bytes,hdfs_output
+StatusCodeAnalytics,24.1,4,1,3461613,373064330,/webloganalytics/output/status-codes
+NotFoundResourceAnalytics,21.3,4,1,3461613,373064330,/webloganalytics/output/not-found-resources
+HourlyTrafficAnalytics,20.0,4,1,3461613,373064330,/webloganalytics/output/hourly-traffic
+HttpMethodAnalytics,23.1,4,1,3461613,373064330,/webloganalytics/output/http-methods
+BandwidthAnalytics,22.7,4,1,3461613,373064330,/webloganalytics/output/bandwidth-by-resource
