@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web Log Analytics - Hadoop on AWS</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink2: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10); --wash: rgba(11,11,11,0.04);
+  --s1: #257de0; --s2: #f47230; --area: rgba(37,125,224,0.10);
+  --good: #0aac23; --good-text: #006c10; --crit: #dc3c3d; --crit-text: #b3242a; --warn: #fbb315;
+  --console-bg: #0f1419; --console-ink: #d7dde4; --console-dim: #8a96a3;
+  --shadow: 0 6px 24px rgba(0,0,0,0.14);
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10); --wash: rgba(255,255,255,0.05);
+    --s1: #338ced; --s2: #e76624; --area: rgba(51,140,237,0.14);
+    --good: #0aac23; --good-text: #53c556; --crit: #eb6263; --crit-text: #ff8b8c;
+    --console-bg: #050607; --shadow: 0 6px 24px rgba(0,0,0,0.6);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c;
+  --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10); --wash: rgba(255,255,255,0.05);
+  --s1: #338ced; --s2: #e76624; --area: rgba(51,140,237,0.14);
+  --good: #0aac23; --good-text: #53c556; --crit: #eb6263; --crit-text: #ff8b8c;
+  --console-bg: #050607; --shadow: 0 6px 24px rgba(0,0,0,0.6);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+body { margin: 0; background: var(--page); color: var(--ink);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+h1, h2, h3, p { margin: 0; }
+button { font: inherit; color: inherit; cursor: pointer; }
+a { color: var(--s1); }
+
+/* top bar */
+.top { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 1px solid var(--grid);
+  display: flex; align-items: center; gap: 18px; padding: 10px 20px; flex-wrap: wrap; }
+.brand { font-weight: 650; font-size: 15px; }
+.brand small { font-weight: 400; color: var(--ink2); margin-left: 8px; }
+.nav { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
+.nav a { color: var(--ink2); text-decoration: none; padding: 5px 10px; border-radius: 6px; font-size: 13px; }
+.nav a:hover { background: var(--wash); color: var(--ink); }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+  border: 1px solid var(--grid); font-size: 12px; color: var(--ink); background: var(--surface); }
+.ghost { background: transparent; border: 1px solid var(--grid); border-radius: 8px; padding: 5px 10px; font-size: 13px; }
+.ghost:hover { background: var(--wash); }
+
+main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 70px; }
+section { margin-top: 34px; }
+section:first-child { margin-top: 0; }
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.sec-head h2 { font-size: 18px; font-weight: 650; }
+.sec-head p { color: var(--ink2); font-size: 13px; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); }
+.grid .wide { grid-column: 1 / -1; }
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.card-head h3 { font-size: 14px; font-weight: 650; }
+.card-head p { color: var(--ink2); font-size: 12.5px; margin-top: 2px; }
+.card-note { color: var(--ink2); font-size: 12.5px; margin-top: 10px; }
+.toggle { border: 1px solid var(--grid); background: transparent; border-radius: 6px; padding: 2px 9px; font-size: 12px; color: var(--ink2); }
+.toggle:hover { background: var(--wash); color: var(--ink); }
+
+/* pipeline panel */
+.pipe { display: grid; gap: 14px; grid-template-columns: minmax(300px, 420px) 1fr; }
+@media (max-width: 900px) { .pipe { grid-template-columns: 1fr; } }
+.daemons { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+.state-ok { color: var(--good-text); } .state-bad { color: var(--crit-text); } .state-unk { color: var(--ink2); }
+.btns { display: grid; gap: 8px; }
+.btn { text-align: left; border: 1px solid var(--grid); background: var(--surface); border-radius: 10px; padding: 9px 12px;
+  display: flex; align-items: center; gap: 10px; }
+.btn:hover:not(:disabled) { background: var(--wash); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn .n { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--axis); display: inline-grid; place-items: center;
+  font-size: 12px; color: var(--ink2); flex: none; }
+.btn small { display: block; color: var(--ink2); font-size: 12px; }
+.btn.primary { background: var(--s1); border-color: var(--s1); color: #fff; font-weight: 600; }
+.btn.primary small { color: rgba(255,255,255,.85); font-weight: 400; }
+.btn.primary:hover:not(:disabled) { filter: brightness(1.08); background: var(--s1); }
+.btn.stop { border-color: var(--crit); color: var(--crit-text); }
+.row2 { display: flex; gap: 8px; flex-wrap: wrap; }
+.opt { display: flex; gap: 8px; align-items: center; color: var(--ink2); font-size: 13px; margin-top: 10px; }
+.links { margin-top: 12px; font-size: 12.5px; color: var(--ink2); }
+.runbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.runstate { font-weight: 600; }
+.tracker { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.step { border: 1px solid var(--grid); border-radius: 8px; padding: 6px 9px; font-size: 12.5px; background: var(--surface); }
+.step b { display: block; font-weight: 600; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.step.done { border-color: var(--good); } .step.run { border-color: var(--s1); } .step.fail { border-color: var(--crit); }
+.console { background: var(--console-bg); color: var(--console-ink); border-radius: 10px; padding: 10px 12px; height: 360px;
+  overflow: auto; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
+.console .dim { color: var(--console-dim); }
+.console .err { color: #ff8b8c; } .console .okl { color: #7ee08a; } .console .ui { color: #8ec5ff; }
+.logtools { display: flex; gap: 14px; align-items: center; margin-top: 8px; color: var(--ink2); font-size: 12.5px; }
+
+/* stats */
+.hero { padding: 22px 24px; }
+.hero .label { color: var(--ink2); font-size: 13px; }
+.hero .big { font-size: 56px; line-height: 1.1; font-weight: 650; margin: 4px 0 6px; }
+.hero .sub { color: var(--ink2); }
+.tiles { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin: 14px 0; }
+.tile .label { color: var(--ink2); font-size: 12.5px; }
+.tile .val { font-size: 26px; font-weight: 650; margin: 2px 0; }
+.tile .sub { color: var(--ink2); font-size: 12px; }
+
+/* bars (HTML) */
+.hb { display: grid; gap: 7px; }
+.hbr { display: grid; grid-template-columns: minmax(70px, 42%) 1fr; align-items: center; gap: 10px; padding: 2px 0; }
+.hbr .lab { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
+.hbr .lab span { color: var(--ink2); }
+.hbr .track { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.hbr .bar { height: 14px; background: var(--s1); border-radius: 0 4px 4px 0; flex: none; transition: filter .12s; }
+.hbr:hover .bar { filter: brightness(1.15); }
+.hbr .v { color: var(--ink); font-size: 12.5px; white-space: nowrap; }
+
+/* svg */
+svg { display: block; width: 100%; overflow: visible; }
+.gl { stroke: var(--grid); stroke-width: 1; } .ax { stroke: var(--axis); stroke-width: 1; }
+.tk { fill: var(--ink2); font-size: 11px; } .lb { fill: var(--ink); font-size: 11.5px; }
+.ln1 { stroke: var(--s1); stroke-width: 2; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.ln2 { stroke: var(--s2); stroke-width: 2; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.ar1 { fill: var(--area); stroke: none; }
+.dot1 { fill: var(--s1); stroke: var(--surface); stroke-width: 2; } .dot2 { fill: var(--s2); stroke: var(--surface); stroke-width: 2; }
+.col { fill: var(--s1); transition: filter .12s; } .colhit:hover + .col, .colg:hover .col { filter: brightness(1.15); }
+.cross { stroke: var(--axis); stroke-width: 1; }
+.legend { display: flex; gap: 16px; margin-bottom: 6px; color: var(--ink2); font-size: 12.5px; }
+.legend i { display: inline-block; width: 16px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 6px; }
+
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th, td { padding: 5px 8px; text-align: left; border-bottom: 1px solid var(--grid); }
+th { color: var(--ink2); font-weight: 600; position: sticky; top: 0; background: var(--surface); }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+.tblwrap { max-height: 320px; overflow: auto; }
+td.path { word-break: break-all; }
+
+.tip { position: fixed; z-index: 50; pointer-events: none; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; box-shadow: var(--shadow); font-size: 12.5px;
+  max-width: 320px; display: none; }
+.tip .t { color: var(--ink2); margin-bottom: 3px; word-break: break-all; }
+.tip .r { display: flex; align-items: center; gap: 8px; }
+.tip .r b { font-size: 13.5px; } .tip .k { display: inline-block; width: 12px; border-top: 2px solid; }
+
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.checks li { display: flex; gap: 8px; font-size: 13px; }
+.ok { color: var(--good-text); font-weight: 700; } .bad { color: var(--crit-text); font-weight: 700; }
+.vs h4 { margin: 12px 0 6px; font-size: 13px; color: var(--ink2); font-weight: 600; }
+dl.kv { display: grid; grid-template-columns: max-content 1fr; gap: 3px 16px; margin: 0; font-size: 13px; }
+dl.kv dt { color: var(--ink2); } dl.kv dd { margin: 0; }
+.banner { background: var(--surface); border: 1px solid var(--crit); color: var(--crit-text); border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; }
+.empty { text-align: center; padding: 34px 10px; color: var(--ink2); }
+.fade { opacity: .55; transition: opacity .15s; }
+@media (forced-colors: active) { .hbr .bar, .col { fill: CanvasText; background: CanvasText; } .ln1, .ln2 { stroke: CanvasText; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">Web Log Analytics<small>Hadoop MapReduce on AWS - NASA HTTP logs 1995</small></div>
+  <nav class="nav">
+    <a href="#pipeline">Pipeline</a><a href="#overview">Overview</a><a href="#traffic">Traffic</a>
+    <a href="#content">Content</a><a href="#performance">Performance</a><a href="#verification">Verification</a>
+  </nav>
+  <span class="chip" id="modeChip">connecting...</span>
+  <button class="ghost" id="themeBtn" title="Switch light / dark">Theme: auto</button>
+</header>
+
+<main>
+  <div id="banner"></div>
+
+  <section id="pipeline">
+    <div class="sec-head"><h2>Pipeline</h2><p>Runs the same scripts as the command line - nothing hidden.</p></div>
+    <div class="pipe">
+      <div class="card">
+        <h3 style="font-size:14px">Hadoop services</h3>
+        <div class="daemons" id="daemons"></div>
+        <div class="btns" id="btns"></div>
+        <label class="opt"><input type="checkbox" id="rebuild"> Rebuild the jar with Maven first (about 20 s)</label>
+        <div class="links" id="links"></div>
+      </div>
+      <div class="card">
+        <div class="runbar">
+          <span class="runstate" id="runstate">Idle</span>
+          <span id="runtime" style="color:var(--ink2)"></span>
+          <span style="flex:1"></span>
+          <button class="btn stop" id="stopBtn" style="display:none;padding:5px 12px">Stop task</button>
+        </div>
+        <div class="tracker" id="tracker"></div>
+        <div class="console" id="console" aria-live="off"></div>
+        <div class="logtools">
+          <label><input type="checkbox" id="fullLog"> Show full Hadoop output</label>
+          <label><input type="checkbox" id="follow" checked> Follow</label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="results"></div>
+</main>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script>
+"use strict";
+/* ---------------------------------------------------------------- helpers */
+const $ = (s, r = document) => r.querySelector(s);
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const fmt = n => (n === null || n === undefined || isNaN(n)) ? "-" : Math.round(n).toLocaleString("en-US");
+const fmt1 = n => (n === null || n === undefined || isNaN(n)) ? "-" : Number(n).toLocaleString("en-US", {maximumFractionDigits: 1, minimumFractionDigits: 1});
+const compact = n => {
+  const a = Math.abs(n);
+  if (a >= 1e9) return (n / 1e9).toFixed(1).replace(/\.0$/, "") + "B";
+  if (a >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M";
+  if (a >= 1e4) return (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K";
+  return Math.round(n).toLocaleString("en-US");
+};
+const pct = n => (n === null || n === undefined) ? "-" : (n < 0.01 && n > 0 ? "<0.01" : Number(n).toFixed(2)) + "%";
+const dateLabel = iso => { const [y, m, d] = iso.slice(0, 10).split("-"); return `${+d} ${MONTHS[+m - 1]} ${y}`; };
+const shortDate = iso => { const [, m, d] = iso.slice(0, 10).split("-"); return `${+d} ${MONTHS[+m - 1]}`; };
+const hourLabel = iso => `${dateLabel(iso)}, ${iso.slice(11, 16)}`;
+const gb = b => b === null || b === undefined ? "-" : (b / 1e9).toFixed(1) + " GB";
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") e.className = v; else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c !== null && c !== undefined) e.append(c.nodeType ? c : document.createTextNode(c));
+  return e;
+}
+const NS = "http://www.w3.org/2000/svg";
+function svg(tag, attrs, ...kids) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v);
+  for (const c of kids.flat()) if (c) e.append(typeof c === "string" ? document.createTextNode(c) : c);
+  return e;
+}
+function niceMax(max, ticks = 4) {
+  if (max <= 0) return {max: 1, step: 0.25};
+  const raw = max / ticks, pow = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * pow).find(s => s >= raw);
+  return {max: Math.ceil(max / step) * step, step};
+}
+
+/* tooltip: values lead, labels follow; text only via textContent */
+const tip = $("#tip");
+function showTip(evt, title, rows) {
+  tip.replaceChildren();
+  if (title) tip.append(el("div", {class: "t", text: title}));
+  for (const r of rows) {
+    const line = el("div", {class: "r"});
+    if (r.key) { const k = el("span", {class: "k"}); k.style.borderColor = r.key; line.append(k); }
+    line.append(el("b", {text: r.value}), el("span", {text: r.label || "", style: "color:var(--ink2)"}));
+    tip.append(line);
+  }
+  tip.style.display = "block";
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = evt.clientX + 14, y = evt.clientY + 14;
+  if (x + w > innerWidth - 8) x = evt.clientX - w - 14;
+  if (y + h > innerHeight - 8) y = evt.clientY - h - 14;
+  tip.style.left = Math.max(4, x) + "px"; tip.style.top = Math.max(4, y) + "px";
+}
+const hideTip = () => { tip.style.display = "none"; };
+
+async function api(path, opts) {
+  const r = await fetch(path, Object.assign({cache: "no-store"}, opts));
+  if (!r.ok && r.status !== 409 && r.status !== 400) throw new Error(r.status + " " + r.statusText);
+  return r.json();
+}
+const post = (path) => api(path, {method: "POST", headers: {"X-WebLog-UI": "1"}});
+
+/* ---------------------------------------------------------------- chart components */
+function hbars(rows, o = {}) {
+  const max = Math.max(...rows.map(r => r.value), 1);
+  const wrap = el("div", {class: "hb", role: "img", "aria-label": o.aria || "Bar chart"});
+  for (const r of rows) {
+    const bar = el("div", {class: "bar"});
+    const w = r.value > 0 ? Math.max(2, (r.value / max) * 100) : 0;
+    bar.style.width = `calc((100% - 92px) * ${(w / 100).toFixed(4)})`;
+    const lab = el("div", {class: "lab", title: r.label}, r.label, r.sub ? el("span", {text: "  " + r.sub}) : null);
+    const row = el("div", {class: "hbr", tabindex: "0"}, lab, el("div", {class: "track"}, bar, el("span", {class: "v", text: r.text})));
+    const show = e => showTip(e, r.label, r.tip || [{value: r.text, label: o.unit || ""}]);
+    row.addEventListener("pointermove", show); row.addEventListener("pointerleave", hideTip);
+    row.addEventListener("focus", () => { const b = row.getBoundingClientRect(); show({clientX: b.left + 40, clientY: b.top}); });
+    row.addEventListener("blur", hideTip);
+    wrap.append(row);
+  }
+  return wrap;
+}
+
+/* generic line chart: xs labels, series [{name, cls, color, values}] */
+function lineChart(host, cfg) {
+  host.replaceChildren();
+  const W = Math.max(host.clientWidth, 320), H = cfg.height || 240;
+  const m = {l: 46, r: cfg.endLabels ? 120 : 14, t: 14, b: 26};
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const all = cfg.series.flatMap(s => s.values).filter(v => v !== null);
+  const {max, step} = niceMax(Math.max(...all, 1));
+  const n = cfg.xs.length;
+  const X = i => m.l + (n === 1 ? iw / 2 : (i / (n - 1)) * iw);
+  const Y = v => m.t + ih - (v / max) * ih;
+  const s = svg("svg", {viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": cfg.aria});
+  for (let v = 0; v <= max + 1e-9; v += step) {
+    s.append(svg("line", {class: v === 0 ? "ax" : "gl", x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v)}));
+    s.append(svg("text", {class: "tk", x: m.l - 8, y: Y(v) + 4, "text-anchor": "end"}, compact(v)));
+  }
+  (cfg.xTicks || cfg.xs.map((_, i) => i)).forEach(i => {
+    s.append(svg("text", {class: "tk", x: X(i), y: H - 6, "text-anchor": i === 0 ? "start" : (i === n - 1 && n > 4 ? "end" : "middle")}, cfg.xLabel(i)));
+  });
+  cfg.series.forEach((ser, si) => {
+    const segs = []; let cur = [];
+    ser.values.forEach((v, i) => { if (v === null) { if (cur.length) segs.push(cur); cur = []; } else cur.push([X(i), Y(v)]); });
+    if (cur.length) segs.push(cur);
+    for (const seg of segs) {
+      if (cfg.area && seg.length > 1) {
+        s.append(svg("path", {class: "ar1", d: `M${seg[0][0]},${Y(0)} ` + seg.map(p => `L${p[0]},${p[1]}`).join(" ") + ` L${seg[seg.length - 1][0]},${Y(0)} Z`}));
+      }
+      if (seg.length === 1) s.append(svg("circle", {class: "dot" + (si + 1), cx: seg[0][0], cy: seg[0][1], r: 4}));
+      else s.append(svg("path", {class: "ln" + (si + 1), d: "M" + seg.map(p => p.join(",")).join(" L")}));
+    }
+  });
+  if (cfg.markers) cfg.series.forEach((ser, si) => ser.values.forEach((v, i) => v !== null && s.append(svg("circle", {class: "dot" + (si + 1), cx: X(i), cy: Y(v), r: 4}))));
+  if (cfg.endLabels) cfg.series.forEach(ser => {
+    const i = ser.values.length - 1;
+    s.append(svg("text", {class: "lb", x: X(i) + 10, y: Y(ser.values[i]) + 4}, ser.short || ser.name));
+  });
+  if (cfg.peak) {
+    const v = cfg.series[0].values; let pi = 0;
+    v.forEach((x, i) => { if (x !== null && (v[pi] === null || x > v[pi])) pi = i; });
+    s.append(svg("circle", {class: "dot1", cx: X(pi), cy: Y(v[pi]), r: 4}));
+    const right = X(pi) > W - m.r - 160;
+    s.append(svg("text", {class: "lb", x: X(pi) + (right ? -8 : 8), y: Y(v[pi]) - 8, "text-anchor": right ? "end" : "start"},
+      `Peak: ${cfg.xLabel(pi, true)} - ${fmt(v[pi])}`));
+  }
+  const cross = svg("line", {class: "cross", y1: m.t, y2: m.t + ih, style: "display:none"});
+  const dots = cfg.series.map((_, si) => svg("circle", {class: "dot" + (si + 1), r: 4, style: "display:none"}));
+  s.append(cross, ...dots);
+  const hit = svg("rect", {x: m.l, y: m.t, width: iw, height: ih, fill: "transparent"});
+  hit.addEventListener("pointermove", e => {
+    const r = s.getBoundingClientRect(); const px = (e.clientX - r.left) * (W / r.width);
+    const i = Math.max(0, Math.min(n - 1, Math.round(((px - m.l) / iw) * (n - 1))));
+    cross.setAttribute("x1", X(i)); cross.setAttribute("x2", X(i)); cross.style.display = "";
+    cfg.series.forEach((ser, si) => {
+      const v = ser.values[i];
+      if (v === null) dots[si].style.display = "none";
+      else { dots[si].setAttribute("cx", X(i)); dots[si].setAttribute("cy", Y(v)); dots[si].style.display = ""; }
+    });
+    showTip(e, cfg.xLabel(i, true), cfg.series.map(ser => ({key: ser.color, value: ser.values[i] === null ? "no data" : cfg.valFmt(ser.values[i]), label: ser.name})));
+  });
+  hit.addEventListener("pointerleave", () => { cross.style.display = "none"; dots.forEach(d => d.style.display = "none"); hideTip(); });
+  s.append(hit);
+  host.append(s);
+}
+
+function columnChart(host, cfg) {
+  host.replaceChildren();
+  const W = Math.max(host.clientWidth, 320), H = cfg.height || 220;
+  const m = {l: 46, r: 10, t: 22, b: 26};
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const {max, step} = niceMax(Math.max(...cfg.values, 1));
+  const band = iw / cfg.values.length, bw = Math.min(24, band * 0.7);
+  const Y = v => m.t + ih - (v / max) * ih;
+  const s = svg("svg", {viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": cfg.aria});
+  for (let v = 0; v <= max + 1e-9; v += step) {
+    s.append(svg("line", {class: v === 0 ? "ax" : "gl", x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v)}));
+    s.append(svg("text", {class: "tk", x: m.l - 8, y: Y(v) + 4, "text-anchor": "end"}, compact(v)));
+  }
+  let pk = 0; cfg.values.forEach((v, i) => { if (v > cfg.values[pk]) pk = i; });
+  cfg.values.forEach((v, i) => {
+    const cx = m.l + band * i + band / 2, x = cx - bw / 2, y = Y(v), h = Math.max(0, m.t + ih - y), r = Math.min(4, h);
+    const g = svg("g", {class: "colg"});
+    if (h > 0) g.append(svg("path", {class: "col", d: `M${x},${m.t + ih} V${y + r} Q${x},${y} ${x + r},${y} H${x + bw - r} Q${x + bw},${y} ${x + bw},${y + r} V${m.t + ih} Z`}));
+    const hit = svg("rect", {x: m.l + band * i, y: m.t, width: band, height: ih, fill: "transparent", tabindex: "0"});
+    hit.addEventListener("pointermove", e => showTip(e, cfg.tipTitle(i), cfg.tipRows(i)));
+    hit.addEventListener("pointerleave", hideTip);
+    g.append(hit); s.append(g);
+    if (i % cfg.every === 0) s.append(svg("text", {class: "tk", x: cx, y: H - 6, "text-anchor": "middle"}, cfg.xLabel(i)));
+  });
+  const px = m.l + band * pk + band / 2;
+  s.append(svg("text", {class: "lb", x: px, y: Y(cfg.values[pk]) - 6, "text-anchor": px > W - 90 ? "end" : "middle"}, cfg.peakLabel(pk)));
+  host.append(s);
+}
+
+function dataTable(cols, rows) {
+  const t = el("table", {}, el("thead", {}, el("tr", {}, cols.map(c => el("th", {class: c.n ? "n" : "", text: c.h})))));
+  const tb = el("tbody");
+  for (const r of rows) tb.append(el("tr", {}, cols.map(c => el("td", {class: (c.n ? "n " : "") + (c.path ? "path" : ""), text: c.f ? c.f(r) : String(r[c.k])}))));
+  t.append(tb);
+  return el("div", {class: "tblwrap"}, t);
+}
+
+/* a card with a chart/table toggle. spec: {title, sub, wide, draw(host), cols, rows, note, legend} */
+const redraws = [];
+function card(spec) {
+  const body = el("div");
+  const chartHost = el("div");
+  let showTable = false;
+  const draw = () => {
+    body.replaceChildren();
+    if (showTable) body.append(dataTable(spec.cols, spec.rows));
+    else { if (spec.legend) body.append(spec.legend()); chartHost.replaceChildren(); body.append(chartHost); spec.draw(chartHost); }
+  };
+  const btn = el("button", {class: "toggle", "aria-pressed": "false", text: "Table", onclick: () => {
+    showTable = !showTable; btn.textContent = showTable ? "Chart" : "Table"; btn.setAttribute("aria-pressed", showTable); draw();
+  }});
+  const c = el("div", {class: "card" + (spec.wide ? " wide" : "")},
+    el("div", {class: "card-head"}, el("div", {}, el("h3", {text: spec.title}), spec.sub ? el("p", {text: spec.sub}) : null), btn),
+    body, spec.note ? el("p", {class: "card-note", text: spec.note}) : null);
+  redraws.push(() => { if (!showTable && document.body.contains(c)) draw(); });
+  queueMicrotask(draw);
+  return c;
+}
+let rzT; new ResizeObserver(() => { clearTimeout(rzT); rzT = setTimeout(() => redraws.forEach(f => f()), 120); }).observe(document.body);
+
+/* ---------------------------------------------------------------- results dashboard */
+let lastResults = null;
+function renderResults(R) {
+  const host = $("#results"); host.replaceChildren(); redraws.length = 0;
+  if (!R.available) {
+    host.append(el("section", {id: "overview"}, el("div", {class: "card empty"},
+      el("h3", {text: "No results yet"}), el("p", {text: "Press 'Run everything' above (or steps 1-4). The dashboard fills in when the reports exist."}))));
+    return;
+  }
+  const K = R.kpi;
+  /* overview */
+  const ov = el("section", {id: "overview"});
+  ov.append(el("div", {class: "sec-head"}, el("h2", {text: "Overview"}),
+    el("p", {text: `Results from ${R.host} - generated ${new Date(R.generated * 1000).toLocaleString()}`})));
+  const range = K.range ? `${dateLabel(K.range[0])} to ${dateLabel(K.range[1])}` : "";
+  ov.append(el("div", {class: "card hero"}, el("div", {class: "label", text: "Valid requests analysed"}),
+    el("div", {class: "big", text: fmt(K.valid)}),
+    el("div", {class: "sub", text: `NASA HTTP logs, ${range}${K.malformed != null ? ` - ${fmt(K.malformed)} malformed lines excluded` : ""}`})));
+  const tile = (label, val, sub) => el("div", {class: "card tile"}, el("div", {class: "label", text: label}), el("div", {class: "val", text: val}), el("div", {class: "sub", text: sub || ""}));
+  ov.append(el("div", {class: "tiles"},
+    tile("Successful (2xx)", pct(K.c2xx / K.valid * 100), fmt(K.c2xx) + " requests"),
+    tile("Not Found (404)", fmt(K.n404), K.unique404 ? `${fmt(K.unique404)} unique missing paths` : pct(K.n404 / K.valid * 100)),
+    tile("Unique resources", fmt(K.resources), "distinct URLs requested"),
+    tile("Data served", gb(K.total_bytes), "known response bytes"),
+    tile("Busiest hour", R.busiest_hours[0] ? fmt(R.busiest_hours[0].requests) : "-", R.busiest_hours[0] ? hourLabel(R.busiest_hours[0].hour) : "")));
+  const g1 = el("div", {class: "grid"});
+  g1.append(card({
+    title: "HTTP status codes", sub: "Share of all valid requests, largest first",
+    draw: h => h.append(hbars(R.status.slice().sort((a, b) => b.requests - a.requests).map(r => ({
+      label: r.code, sub: r.meaning, value: r.requests, text: `${fmt(r.requests)} (${pct(r.percent)})`,
+      tip: [{value: fmt(r.requests), label: "requests"}, {value: pct(r.percent), label: "of valid requests"}]})), {aria: "Status codes"})),
+    cols: [{h: "Code", k: "code"}, {h: "Meaning", k: "meaning"}, {h: "Requests", n: 1, f: r => fmt(r.requests)}, {h: "%", n: 1, f: r => pct(r.percent)}], rows: R.status,
+    note: "404 responses are listed by path under Content."}));
+  g1.append(card({
+    title: "HTTP methods", sub: "Request methods seen in the logs",
+    draw: h => h.append(hbars(R.methods.slice().sort((a, b) => b.requests - a.requests).map(r => ({
+      label: r.method, value: r.requests, text: `${fmt(r.requests)} (${pct(r.percent)})`,
+      tip: [{value: fmt(r.requests), label: "requests"}, {value: pct(r.percent), label: "of valid requests"}]})), {aria: "HTTP methods"})),
+    cols: [{h: "Method", k: "method"}, {h: "Requests", n: 1, f: r => fmt(r.requests)}, {h: "%", n: 1, f: r => pct(r.percent)}], rows: R.methods,
+    note: "UNKNOWN = lines whose method was not a standard HTTP verb."}));
+  ov.append(g1);
+  host.append(ov);
+
+  /* traffic */
+  const tr = el("section", {id: "traffic"});
+  tr.append(el("div", {class: "sec-head"}, el("h2", {text: "Traffic over time"}), el("p", {text: "Server local time (UTC-04:00), as recorded in the logs"})));
+  const g2 = el("div", {class: "grid"});
+  const days = R.daily;
+  g2.append(card({
+    wide: true, title: "Requests per day", sub: "Hover for the exact day",
+    draw: h => lineChart(h, {xs: days.map(d => d.date), series: [{name: "Requests", cls: 1, color: "var(--s1)", values: days.map(d => d.requests)}],
+      area: true, peak: true, aria: "Requests per day", height: 250,
+      xTicks: days.map((_, i) => i).filter(i => days[i].date.endsWith("-01") || days[i].date.endsWith("-15") || i === days.length - 1),
+      xLabel: (i, long) => long ? dateLabel(days[i].date) : shortDate(days[i].date), valFmt: v => fmt(v) + " requests"}),
+    cols: [{h: "Date", k: "date"}, {h: "Requests", n: 1, f: r => r.requests === null ? "no data" : fmt(r.requests)}], rows: days,
+    note: R.missing_days.length ? `Gaps = no data in the NASA logs on ${R.missing_days.map(shortDate).join(", ")} (a known outage of the original server).` : ""}));
+  const hod = R.hour_of_day;
+  g2.append(card({
+    title: "Average requests by hour of day", sub: "Mean per day, all days combined (hour 00-23)",
+    draw: h => columnChart(h, {values: hod.map(x => x.avg), every: 3, aria: "Average requests by hour of day", height: 230,
+      xLabel: i => hod[i].hour, peakLabel: i => `Peak ${hod[i].hour}:00`,
+      tipTitle: i => `Hour ${hod[i].hour}:00-${hod[i].hour}:59`, tipRows: i => [{value: fmt(hod[i].avg), label: "avg requests per day"}, {value: fmt(hod[i].total), label: "total requests"}]}),
+    cols: [{h: "Hour", k: "hour"}, {h: "Avg / day", n: 1, f: r => fmt(r.avg)}, {h: "Total", n: 1, f: r => fmt(r.total)}], rows: hod}));
+  g2.append(card({
+    title: "Ten busiest hours", sub: "Individual hours with the most requests", draw: h => h.append(dataTable(
+      [{h: "#", f: r => R.busiest_hours.indexOf(r) + 1}, {h: "Hour (UTC-04:00)", f: r => hourLabel(r.hour)}, {h: "Requests", n: 1, f: r => fmt(r.requests)}], R.busiest_hours)),
+    cols: [{h: "Hour (UTC-04:00)", f: r => hourLabel(r.hour)}, {h: "Requests", n: 1, f: r => fmt(r.requests)}], rows: R.busiest_hours,
+    }));
+  tr.append(g2); host.append(tr);
+
+  /* content */
+  const ct = el("section", {id: "content"});
+  ct.append(el("div", {class: "sec-head"}, el("h2", {text: "Content"}), el("p", {text: "What visitors asked for - aggregate per-URL figures only, no visitor data"})));
+  const g3 = el("div", {class: "grid"});
+  const short = p => p.length > 60 ? "..." + p.slice(-57) : p;
+  g3.append(card({
+    title: "Most requested missing pages (404)", sub: "Top 10 resources that returned Not Found",
+    draw: h => h.append(hbars(R.top404.slice(0, 10).map(r => ({label: short(r.path), value: r.count, text: fmt(r.count), tip: [{value: fmt(r.count), label: r.path}]})), {aria: "Top 404 resources"})),
+    cols: [{h: "#", k: "rank"}, {h: "Path", path: 1, k: "path"}, {h: "404s", n: 1, f: r => fmt(r.count)}], rows: R.top404}));
+  g3.append(card({
+    title: "Most requested resources", sub: "Top 10 by number of requests",
+    draw: h => h.append(hbars(R.top_requests.slice(0, 10).map(r => ({label: short(r.path), value: r.requests, text: fmt(r.requests),
+      tip: [{value: fmt(r.requests), label: "requests"}, {value: fmt1(r.mb) + " MB", label: "data served"}]})), {aria: "Top resources by requests"})),
+    cols: [{h: "#", k: "rank"}, {h: "Path", path: 1, k: "path"}, {h: "Requests", n: 1, f: r => fmt(r.requests)}, {h: "MB", n: 1, f: r => fmt1(r.mb)}], rows: R.top_requests}));
+  g3.append(card({
+    title: "Heaviest resources by bandwidth", sub: "Top 10 by data served (MB)",
+    draw: h => h.append(hbars(R.top_bandwidth.slice(0, 10).map(r => ({label: short(r.path), value: r.mb, text: fmt(r.mb) + " MB",
+      tip: [{value: fmt1(r.mb) + " MB", label: "data served"}, {value: fmt(r.requests), label: "requests"}]})), {aria: "Top resources by bandwidth"})),
+    cols: [{h: "#", k: "rank"}, {h: "Path", path: 1, k: "path"}, {h: "MB", n: 1, f: r => fmt1(r.mb)}, {h: "Requests", n: 1, f: r => fmt(r.requests)}], rows: R.top_bandwidth,
+    note: "Large video files (.mpg) dominate bandwidth despite few requests."}));
+  g3.append(card({
+    title: "Data served by file type", sub: "Share of all bytes served, top 8 types",
+    draw: h => h.append(hbars(R.file_types.slice(0, 8).map(r => ({label: "." + r.type, value: r.gb, text: `${fmt1(r.gb)} GB (${pct(r.share)})`,
+      tip: [{value: fmt1(r.gb) + " GB", label: pct(r.share) + " of bytes"}, {value: fmt(r.requests), label: "requests"}]})), {aria: "Data by file type"})),
+    cols: [{h: "Type", f: r => "." + r.type}, {h: "Requests", n: 1, f: r => fmt(r.requests)}, {h: "GB", n: 1, f: r => fmt1(r.gb)}, {h: "% of bytes", n: 1, f: r => pct(r.share)}], rows: R.file_types}));
+  ct.append(g3); host.append(ct);
+
+  /* performance */
+  const pf = el("section", {id: "performance"});
+  pf.append(el("div", {class: "sec-head"}, el("h2", {text: "Performance"}), el("p", {text: "Wall-clock time of the MapReduce jobs on this machine"})));
+  const g4 = el("div", {class: "grid"});
+  if (R.perf.length) g4.append(card({
+    title: "Time per job (full NASA dataset)", sub: `${fmt(R.perf[0].records)} records per job`,
+    draw: h => h.append(hbars(R.perf.map(r => ({label: r.job.replace("Analytics", ""), value: r.seconds, text: r.seconds.toFixed(1) + " s",
+      tip: [{value: r.seconds.toFixed(1) + " s", label: "wall time"}, {value: `${r.maps} map / ${r.reduces} reduce`, label: "tasks"}]})), {aria: "Job times"})),
+    cols: [{h: "Job", k: "job"}, {h: "Seconds", n: 1, f: r => r.seconds.toFixed(1)}, {h: "Maps", n: 1, k: "maps"}, {h: "Reduces", n: 1, k: "reduces"}, {h: "Records", n: 1, f: r => fmt(r.records)}], rows: R.perf,
+    note: "Time depends on the machine: the same jobs run in about 20 s on a 16-core laptop and about 55 s on a 2-vCPU EC2 instance."}));
+  const sc = R.scaling;
+  if (sc.length) {
+    const jobs = [...new Set(sc.map(r => r.job))], scales = [...new Set(sc.map(r => r.scale))].sort((a, b) => a - b);
+    const colors = ["var(--s1)", "var(--s2)"];
+    const series = jobs.map((j, i) => ({name: j, short: j.replace("Analytics", ""), cls: i + 1, color: colors[i % 2],
+      values: scales.map(s => { const r = sc.find(x => x.job === j && x.scale === s); return r ? r.seconds : null; })}));
+    g4.append(card({
+      title: "Scaling: time vs input size", sub: "Input replicated 1x, 2x, 4x inside HDFS (synthetic copies, labelled in the CSV)",
+      legend: () => el("div", {class: "legend"}, series.map(s => el("span", {}, (() => { const i = el("i"); i.style.borderColor = s.color; return i; })(), s.name))),
+      draw: h => lineChart(h, {xs: scales.map(s => s + "x"), series, markers: true, endLabels: true, aria: "Scaling", height: 230,
+        xLabel: (i, long) => long ? `${scales[i]}x input (${fmt1(sc.find(r => r.scale === scales[i]).mb)} MB)` : scales[i] + "x", valFmt: v => v.toFixed(1) + " s"}),
+      cols: [{h: "Job", k: "job"}, {h: "Scale", n: 1, k: "scale"}, {h: "Input MB", n: 1, f: r => fmt1(r.mb)}, {h: "Maps", n: 1, k: "maps"}, {h: "Seconds", n: 1, f: r => r.seconds.toFixed(1)}, {h: "MB/s", n: 1, f: r => fmt1(r.throughput)}], rows: sc,
+      note: "On one node, doubling the data grows the time by less than 2x because fixed start-up cost is shared. True speed-up needs more nodes."}));
+  }
+  const envKeys = Object.entries(R.environment || {});
+  if (envKeys.length) g4.append(el("div", {class: "card"}, el("div", {class: "card-head"}, el("div", {}, el("h3", {text: "Benchmark environment"}), el("p", {text: "Machine the saved scaling benchmark ran on"}))),
+    el("dl", {class: "kv"}, envKeys.flatMap(([k, v]) => [el("dt", {text: k}), el("dd", {text: v})]))));
+  pf.append(g4); host.append(pf);
+
+  /* verification */
+  const vf = el("section", {id: "verification"});
+  vf.append(el("div", {class: "sec-head"}, el("h2", {text: "Verification"}), el("p", {text: "Every Hadoop output is recomputed independently in Python and compared"})));
+  const V = R.verification;
+  if (!V) vf.append(el("div", {class: "card empty", text: "No verification yet. Press 'Verify' (step 4)."}));
+  else {
+    const allOk = V.failed === 0;
+    const head = el("div", {class: "card hero"}, el("div", {class: "label", text: "Checks passed"}),
+      el("div", {class: "big " + (allOk ? "ok" : "bad"), text: `${allOk ? "✓ " : "✕ "}${V.passed} / ${V.passed + V.failed}`}),
+      el("div", {class: "sub", text: allOk ? "Hadoop and the independent Python computation agree key for key." : `${V.failed} check(s) failed - see below.`}));
+    head.querySelector(".big").style.fontSize = "40px";
+    vf.append(head);
+    const g5 = el("div", {class: "grid", style: "margin-top:14px"});
+    for (const s of V.sections) g5.append(el("div", {class: "card vs"}, el("h3", {text: s.title, style: "font-size:14px"}),
+      el("ul", {class: "checks", style: "margin-top:8px"}, s.checks.map(c => el("li", {}, el("span", {class: c.ok ? "ok" : "bad", text: c.ok ? "✓ pass" : "✕ FAIL"}), el("span", {text: c.text}))))));
+    vf.append(g5);
+  }
+  host.append(vf);
+}
+
+async function loadResults() {
+  try {
+    const R = await api("/api/results");
+    if (R.error) throw new Error(R.error);
+    lastResults = R; renderResults(R);
+  } catch (e) { setBanner("Could not load results: " + e.message); }
+}
+function setBanner(msg) { const b = $("#banner"); b.replaceChildren(); if (msg) b.append(el("div", {class: "banner", text: msg})); }
+
+/* ---------------------------------------------------------------- pipeline panel */
+let curTask = 0, logNext = 0, allLines = [], runState = "idle", runInfo = null, stateInfo = null, tickN = 0;
+const JOBS = ["StatusCodeAnalytics", "NotFoundResourceAnalytics", "HourlyTrafficAnalytics", "HttpMethodAnalytics", "BandwidthAnalytics"];
+
+function buildButtons(st) {
+  const b = $("#btns"); b.replaceChildren();
+  const mk = (id, n, title, sub, cls) => el("button", {class: "btn " + (cls || ""), "data-act": id, onclick: () => runAction(id)},
+    n ? el("span", {class: "n", text: n}) : null, el("div", {}, title, el("small", {text: sub || ""})));
+  const cloud = st.mode === "ec2";
+  b.append(mk("start_hadoop", "1", "Start Hadoop", "NameNode, DataNode, ResourceManager, NodeManager"));
+  b.append(mk("run_jobs", "2", "Run the 5 MapReduce jobs", cloud ? "Fetches the logs from S3 if needed, then runs the jobs" : "Loads the logs into HDFS and runs the jobs"));
+  b.append(mk("collect", "3", "Collect results", "Export from HDFS and build the CSV reports"));
+  b.append(mk("verify", "4", "Verify", "Independent Python recomputation (about 90 s)"));
+  if (cloud) b.append(mk("upload_s3", "5", "Upload results to S3", "Copy results to the processed bucket"));
+  b.append(mk("full", "", "Run everything", cloud ? "Whole cloud pipeline: S3 to HDFS to jobs to reports to S3" : "Start, jobs, collect, verify in one go", "primary"));
+  b.append(mk("stop_hadoop", "", "Stop Hadoop", "Shut the services down when finished"));
+}
+function applyDisabled() {
+  const running = runState === "running";
+  document.querySelectorAll("#btns .btn").forEach(x => x.disabled = running);
+  $("#stopBtn").style.display = running ? "" : "none";
+}
+async function runAction(id) {
+  const r = await post(`/api/run?action=${id}&rebuild=${$("#rebuild").checked ? 1 : 0}`);
+  if (!r.ok) { setBanner(r.error || "Could not start the task"); return; }
+  setBanner(""); runState = "running"; applyDisabled(); tickLog(true);
+}
+$("#stopBtn").addEventListener("click", () => post("/api/cancel"));
+
+function renderDaemons(d) {
+  const w = $("#daemons"); w.replaceChildren();
+  for (const [name, up] of Object.entries(d)) {
+    const cls = up === null ? "state-unk" : up ? "state-ok" : "state-bad";
+    w.append(el("span", {class: "chip"}, el("span", {class: cls, text: up === null ? "?" : up ? "✓" : "✕"}), name, el("span", {class: cls, text: up === null ? "unknown" : up ? "running" : "stopped"})));
+  }
+}
+function renderState(st) {
+  stateInfo = st;
+  if (!$("#btns").children.length) buildButtons(st);
+  $("#modeChip").textContent = st.mode === "ec2" ? `AWS EC2 server - ${st.host}` : `Local - ${st.host}`;
+  renderDaemons(st.daemons);
+  const L = $("#links"); L.replaceChildren();
+  const base = location.hostname;
+  L.append("Hadoop web pages: ", el("a", {href: `http://${base}:9870`, target: "_blank", rel: "noopener", text: "HDFS NameNode :9870"}), " - ",
+    el("a", {href: `http://${base}:8088`, target: "_blank", rel: "noopener", text: "YARN jobs :8088"}));
+  if (st.mode === "ec2") L.append(el("div", {text: "On AWS these open only through the SSH tunnel (see docs/UI.md)."}));
+  if (st.buckets) L.append(el("div", {text: `S3: ${st.buckets.raw}  ->  ${st.buckets.processed}`}));
+  runState = st.run.state; applyDisabled();
+}
+
+function lineClass(t) {
+  if (/^\[ui\]/.test(t)) return "ui";
+  if (/ERROR|FAIL|Exception|failed/i.test(t) && !/Failed Shuffles=0|IO_ERROR=0/.test(t)) return "err";
+  if (/\[PASS\]|completed successfully|DONE|All jobs finished/.test(t)) return "okl";
+  return "";
+}
+const NOISE = /^\d{4}-\d{2}-\d{2} [\d:,]+ (INFO|WARN) |^\s{8}\S|^\s{16}\S|^Warning: |^Starting |^WARNING: /;
+function renderLog() {
+  const c = $("#console"), full = $("#fullLog").checked;
+  const lines = full ? allLines : allLines.filter(t => !NOISE.test(t) || /ERROR/.test(t));
+  const frag = document.createDocumentFragment();
+  for (const t of lines.slice(-2500)) { const d = el("div", {class: lineClass(t), text: t || " "}); frag.append(d); }
+  const atBottom = c.scrollTop + c.clientHeight >= c.scrollHeight - 30;
+  c.replaceChildren(frag);
+  if ($("#follow").checked || atBottom) c.scrollTop = c.scrollHeight;
+  renderTracker();
+}
+function renderTracker() {
+  const t = $("#tracker"); t.replaceChildren();
+  const done = {}, running = {};
+  for (const ln of allLines) {
+    let m = ln.match(/Running (\w+) ->/); if (m) running[m[1]] = true;
+    m = ln.match(/(\w+) finished in ([\d.]+)s/); if (m) done[m[1]] = m[2];
+  }
+  const any = Object.keys(running).length;
+  if (!any) return;
+  for (const j of JOBS) {
+    let cls = "", txt = "waiting";
+    if (done[j]) { cls = "done"; txt = "✓ " + done[j] + " s"; }
+    else if (running[j]) { cls = runState === "failed" ? "fail" : "run"; txt = runState === "failed" ? "✕ failed" : runState === "running" ? "running..." : "stopped"; }
+    t.append(el("div", {class: "step " + cls}, el("b", {text: j.replace("Analytics", "")}), txt));
+  }
+}
+function renderRun(r) {
+  runState = r.state; runInfo = r; applyDisabled();
+  const map = {idle: ["Idle", ""], running: [`Running: ${r.label || ""}`, "state-unk"], success: [`✓ Finished: ${r.label || ""}`, "state-ok"],
+    failed: [`✕ Failed: ${r.label || ""} (exit code ${r.exit_code})`, "state-bad"], cancelled: [`Stopped: ${r.label || ""}`, "state-unk"]};
+  const [txt, cls] = map[r.state] || ["", ""];
+  const e = $("#runstate"); e.textContent = txt; e.className = "runstate " + cls;
+  if (r.started) {
+    const end = r.ended || Date.now() / 1000, s = Math.max(0, Math.round(end - r.started));
+    $("#runtime").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  } else $("#runtime").textContent = "";
+}
+let finishedTask = 0;
+async function tickLog(force) {
+  try {
+    let r = await api("/api/log?from=" + logNext);
+    if (r.task !== curTask) { curTask = r.task; allLines = []; logNext = 0; if (r.task > 0) r = await api("/api/log?from=0"); }
+    if (r.lines.length) { allLines.push(...r.lines); logNext = r.next; renderLog(); }
+    renderRun(r);
+    if (r.state !== "running" && r.task > 0 && finishedTask !== r.task) {
+      finishedTask = r.task;
+      if (!["start_hadoop", "stop_hadoop"].includes(r.action)) loadResults();
+      refreshState();
+    }
+  } catch (e) { setBanner("Lost connection to the UI server: " + e.message); }
+}
+async function refreshState() { try { renderState(await api("/api/state")); setBanner(""); } catch (e) { setBanner("Cannot reach the UI server. Start it with:  bash scripts/start_ui.sh   (" + e.message + ")"); } }
+$("#fullLog").addEventListener("change", renderLog);
+
+/* theme */
+const modes = ["auto", "light", "dark"]; let mi = 0;
+try { mi = Math.max(0, modes.indexOf(localStorage.getItem("wl-theme") || "auto")); } catch (e) {}
+function applyTheme() {
+  const m = modes[mi];
+  if (m === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", m);
+  $("#themeBtn").textContent = "Theme: " + m;
+  try { localStorage.setItem("wl-theme", m); } catch (e) {}
+}
+$("#themeBtn").addEventListener("click", () => { mi = (mi + 1) % 3; applyTheme(); });
+applyTheme();
+
+(async function init() {
+  await refreshState();
+  await tickLog(true);
+  loadResults();
+  setInterval(() => { tickN++; tickLog(); if (tickN % 4 === 0) refreshState(); }, 900);
+})();
+</script>
+</body>
+</html>
